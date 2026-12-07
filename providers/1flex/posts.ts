@@ -1,6 +1,6 @@
 import { Post, ProviderContext } from "../types";
 
-const DB_BASE = "https://db.1flex.org";
+const DB_BASE = "https://db.1flow.st";
 
 export const getPosts = async function ({
   filter,
@@ -27,8 +27,8 @@ export const getPosts = async function ({
     signal,
     headers: {
       ...providerContext.commonHeaders,
-      Referer: "https://www.1flex.org/",
-      Origin: "https://www.1flex.org",
+      Referer: "https://www.1flow.st/",
+      Origin: "https://www.1flow.st",
     },
   });
 
@@ -37,8 +37,7 @@ export const getPosts = async function ({
     .filter((item) => {
       const hasPoster = Boolean(item.poster_path);
       const isReleased = Boolean(item.release_date || item.first_air_date);
-      const hasVotes = item.vote_count == null || item.vote_count > 30;
-      return hasPoster && isReleased && hasVotes;
+      return hasPoster && isReleased;
     })
     .map((item) => {
       const isMovie = Boolean(
@@ -52,7 +51,7 @@ export const getPosts = async function ({
 
       return {
         title,
-        link: `https://www.1flex.org/play?id=${item.id}&type=${mediaType}`,
+        link: `https://www.1flow.st/play?id=${item.id}&type=${mediaType}`,
         image,
         tag: mediaType.toUpperCase(),
         cornerTag: item.vote_average
@@ -77,21 +76,28 @@ export const getSearchPosts = async function ({
 }): Promise<Post[]> {
   const { axios } = providerContext;
 
-  const url = `${DB_BASE}/search/multi?query=${encodeURIComponent(searchQuery)}&page=${page}`;
+  const cleanQuery = (searchQuery || "").trim();
+  if (!cleanQuery) return [];
+  const url = `${DB_BASE}/search/multi?query=${encodeURIComponent(cleanQuery)}&page=${page}`;
   const response = await axios.get(url, {
     signal,
     headers: {
       ...providerContext.commonHeaders,
-      Referer: "https://www.1flex.org/",
-      Origin: "https://www.1flex.org",
+      Referer: "https://www.1flow.st/",
+      Origin: "https://www.1flow.st",
     },
   });
 
   const results: any[] = response.data?.results || [];
   return results
-    .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+    .filter((item) => {
+      const type =
+        item.media_type || (item.title ? "movie" : item.name ? "tv" : null);
+      return type === "movie" || type === "tv";
+    })
     .map((item) => {
-      const isMovie = item.media_type === "movie";
+      const isMovie =
+        item.media_type === "movie" || Boolean(item.title && !item.name);
       const mediaType = isMovie ? "movie" : "tv";
       const title = item.title || item.name || "Untitled";
       const image = item.poster_path
@@ -100,7 +106,7 @@ export const getSearchPosts = async function ({
 
       return {
         title,
-        link: `https://www.1flex.org/play?id=${item.id}&type=${mediaType}`,
+        link: `https://www.1flow.st/play?id=${item.id}&type=${mediaType}`,
         image,
         tag: mediaType.toUpperCase(),
         cornerTag: item.vote_average
